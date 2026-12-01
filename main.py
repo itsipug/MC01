@@ -1,5 +1,6 @@
 from fund_transfer import fund_transfer
 from login_access_control import login,requires_manager
+from statements_interests import statements_interests
 from ui_helpers import print_divider, print_main_menu
 from account_management import accounts, search_accounts
 from depositing_withdrawal import deposit_withdrawal
@@ -23,10 +24,10 @@ if current_staff is not None:
                 deposit_withdrawal()
             case "3":
                 #Call future module here change this once done
-                search_accounts()
+                fund_transfer()
             case "4":
                 #Call future module here change this once done
-                fund_transfer()
+                statements_interests()
             case "5":
                 #Checks if user is branch manager otherwise is restricted from access
                 if requires_manager(current_staff):

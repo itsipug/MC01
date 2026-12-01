@@ -1,5 +1,6 @@
 from ui_helpers import print_divider,print_main_menu_deposit_withdrawal
 import account_management as acct
+from account_management import all_accounts
 from datetime import date                    # to compare today with the maturity date
 
 # SecureBank - Module 2: Deposit & Withdrawal (Milestone 1)
@@ -20,14 +21,16 @@ TIME_DEPOSIT_DAILY_LIMIT = 200000.0
 # running total for the session
 withdrawn_today = 0.0          # how much was withdrawn so far
 tracked_account = ""           # which account the total is for
+selected_account = None
 
 
 #  helper functions
 def get_daily_limit():
+    global selected_account
     # gives the limit based on the account type
-    if acct.acc_type == "Savings":
+    if selected_account["acc_type"] == "Savings":
         return SAVINGS_DAILY_LIMIT
-    elif acct.acc_type == "Checking":
+    elif selected_account["acc_type"] == "Checking":
         return CHECKING_DAILY_LIMIT
     else:
         return TIME_DEPOSIT_DAILY_LIMIT
@@ -37,32 +40,39 @@ def select_account():
     # asks for the account number and checks if we can use it
     # returns True if ok, False if we should stop
     # deposit and withdraw both use this so we only write it once
-    global withdrawn_today, tracked_account
+    global withdrawn_today, tracked_account, selected_account
+
+    #Check and retrieved account number
+    entered = acct.find_account()
 
     # is there an account?
-    if acct.has_account == False:
-        print("X No account exists yet. Create one in Account Management first.")
+    if entered == "":
         return False
 
+    account = all_accounts[entered]
+
     # does the number match?
-    entered = input("Enter account number: ").strip().upper()
-    if entered != acct.acc_number:
+    if entered not in all_accounts:
         print("X Account not found.")
         return False
 
+    account = all_accounts[entered]
+
     # only active accounts can do transactions
-    if acct.status == "Frozen":
+    if account["acc_type"] == "Frozen":
         print("X ERROR: This account is FROZEN. No transactions allowed.")
         return False
-    if acct.status == "Closed":
+    if account["status"] == "Closed":
         print("X ERROR: This account is CLOSED. No transactions allowed.")
         return False
 
     # if it's a different account than before (new one was made)
     # reset the daily total back to 0
-    if tracked_account != acct.acc_number:
-        tracked_account = acct.acc_number
+    if tracked_account != entered:
+        tracked_account = entered
         withdrawn_today = 0.0
+
+        selected_account = account
 
     return True
 
@@ -97,6 +107,7 @@ def double_confirm(word, amount):
 
 # deposit
 def deposit():
+    global selected_account
     # check the account first
     if select_account() == False:
         return
@@ -108,9 +119,10 @@ def deposit():
         return
 
     # all good, add the money
-    acct.balance = acct.balance + amount
+    selected_account["balance"] = selected_account["balance"] + amount
     print("✔ Deposit processed.")
-    print(f"New balance: PHP {acct.balance:,.2f}")
+    print(f"New balance: PHP {selected_account['balance']:,.2f}")
+
 
 #  withdrawal
 # order of the checks:
@@ -118,7 +130,7 @@ def deposit():
 # -> balance rules per type -> large confirm -> then change the balance
 # balance only changes at the very end after everything passed
 def withdraw():
-    global withdrawn_today
+    global withdrawn_today, selected_account
 
     if select_account() == False:
         return
@@ -126,11 +138,11 @@ def withdraw():
     # time deposit lock
     # dates are "YYYY-MM-DD" text so comparing them as text works
     # we check this before asking the amount since it's blocked no matter what
-    if acct.acc_type == "TimeDeposit":
+    if selected_account["acc_type"] == "TimeDeposit":
         today = str(date.today())
-        if today < acct.maturity_date:
+        if today < selected_account["maturity_date"]:
             print("X ERROR: This is a Time Deposit account. Withdrawals are locked")
-            print(f"  until the maturity date ({acct.maturity_date}).")
+            print(f"  until the maturity date ({selected_account['maturity_date']}).")
             return
 
     amount = ask_amount("withdrawal")
@@ -147,24 +159,24 @@ def withdraw():
     # uses_overdraft remembers if we need to charge the 50 fee later
     uses_overdraft = False
 
-    if acct.acc_type == "Savings":
+    if selected_account["acc_type"] == "Savings":
         # savings must keep the minimum balance (500)
-        if acct.balance - amount < acct.min_balance:
-            available = acct.balance - acct.min_balance
-            print(f"X ERROR: Savings accounts must keep a minimum balance of PHP {acct.min_balance:,.2f}.")
+        if selected_account["balance"] - amount < selected_account["min_balance"]:
+            available = selected_account["balance"] - selected_account["min_balance"]
+            print(f"X ERROR: Savings accounts must keep a minimum balance of PHP {selected_account["min_balance"]:,.2f}.")
             print(f"  Maximum you can withdraw now: PHP {available:,.2f}")
             return
 
-    elif acct.acc_type == "Checking":
+    elif selected_account["acc_type"] == "Checking":
         # checking can go below zero but only up to the overdraft limit
-        if amount > acct.balance:
+        if amount > selected_account["balance"]:
             # the fee counts too so we subtract it when checking the limit
-            balance_after = acct.balance - amount - OVERDRAFT_FEE
-            if balance_after < -acct.overdraft_limit:
-                print(f"X ERROR: This withdrawal would go past the overdraft limit of PHP {acct.overdraft_limit:,.2f}.")
+            balance_after = selected_account["balance"] - amount - OVERDRAFT_FEE
+            if balance_after < -selected_account["overdraft_limit"]:
+                print(f"X ERROR: This withdrawal would go past the overdraft limit of PHP {selected_account['overdraft_limit']:,.2f}.")
                 return
             # warn first then ask
-            print(f"Current balance: PHP {acct.balance:,.2f}")
+            print(f"Current balance: PHP {selected_account['balance']:,.2f}")
             print("⚠ This withdrawal exceeds the available balance. Overdraft")
             print(f"  protection will apply a PHP {OVERDRAFT_FEE:.2f} fee.")
             if acct.ask_yes_no("Proceed with overdraft withdrawal? (y/n): ") == False:
@@ -174,8 +186,8 @@ def withdraw():
 
     else:  # time deposit that already matured
         # no overdraft, can't go below zero
-        if amount > acct.balance:
-            print(f"X ERROR: Insufficient funds. Balance is PHP {acct.balance:,.2f}.")
+        if amount > selected_account["balance"]:
+            print(f"X ERROR: Insufficient funds. Balance is PHP {selected_account['balance']:,.2f}.")
             return
 
     # confirm twice if big
@@ -183,16 +195,16 @@ def withdraw():
         return
 
     # everything passed so now we change the balance
-    acct.balance = acct.balance - amount
+    selected_account["balance"] = selected_account["balance"] - amount
     withdrawn_today = withdrawn_today + amount
 
     if uses_overdraft:
-        acct.balance = acct.balance - OVERDRAFT_FEE
+        selected_account["balance"] = selected_account["balance"] - OVERDRAFT_FEE
         print("✔ Withdrawal processed with overdraft.")
-        print(f"New balance: PHP {acct.balance:,.2f} (includes PHP {OVERDRAFT_FEE:.2f} overdraft fee)")
+        print(f"New balance: PHP {selected_account["balance"]:,.2f} (includes PHP {OVERDRAFT_FEE:.2f} overdraft fee)")
     else:
         print("✔ Withdrawal processed.")
-        print(f"New balance: PHP {acct.balance:,.2f}")
+        print(f"New balance: PHP {selected_account["balance"]:,.2f}")
 
     print(f"Withdrawn today: PHP {withdrawn_today:,.2f} of PHP {daily_limit:,.2f} limit")
 
