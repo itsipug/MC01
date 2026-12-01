@@ -1,3 +1,4 @@
+from fund_transfer import fund_transfer
 from login_access_control import login,requires_manager
 from ui_helpers import print_divider, print_main_menu
 from account_management import accounts, search_accounts
@@ -25,7 +26,7 @@ if current_staff is not None:
                 search_accounts()
             case "4":
                 #Call future module here change this once done
-                print("Work in progress...")
+                fund_transfer()
             case "5":
                 #Checks if user is branch manager otherwise is restricted from access
                 if requires_manager(current_staff):
