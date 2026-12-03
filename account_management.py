@@ -6,6 +6,7 @@
 from datetime import date, timedelta   # for the maturity date
 from ui_helpers import print_main_menu_account_management, print_divider
 from login_access_control import is_branch_manager
+from records import record_audit
 # account variables
 # these are global - module 2 uses them too
 
@@ -262,11 +263,11 @@ def search_accounts():
 
 # 3. freeze / close (manager only)
 # Active -> Frozen -> Closed, one step each time
+
+
 def freeze_or_close_account(staff):
-    global status
 
     # check the role first, before anything else
-    # this is the manager-only restriction
     if not is_branch_manager(staff):
         print("X ACCESS DENIED: Freezing/closing accounts requires Branch Manager privileges.")
         return
@@ -278,24 +279,29 @@ def freeze_or_close_account(staff):
     account = all_accounts[number]
     print(f"Current status: {account['status']}")
 
-
     if account["status"] == "Closed":
         print("X This account is already closed.")
+
     elif account["status"] == "Active":
         # active -> frozen
         if ask_yes_no("Freeze this account? (y/n): "):
             account["status"] = "Frozen"
+
+            record_audit(staff, number, "Freeze")
+
             print("✔ Account is now FROZEN.")
         else:
             print("Cancelled. No changes made.")
-    else:  # frozen
-        # frozen -> closed
+
+    else:  # frozen -> closed
         if ask_yes_no("Close this account permanently? (y/n): "):
             account["status"] = "Closed"
+
+            record_audit(staff, number, "Close")
+
             print("✔ Account is now CLOSED.")
         else:
             print("Cancelled. No changes made.")
-
 
 #  module menu
 # main menu calls this: accounts(staff/role)

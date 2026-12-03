@@ -26,13 +26,13 @@ def view_statements():
 
     #Check if there's a created account
     if len(acct.all_accounts) == 0:
-        print_error("Account not found")
+        print_error("No account exists yet")
         return
 
 
     account_number = input("Enter account number: ").strip().upper()
 
-    #Does account number given match active account?
+    #Does account exist?
     if account_number not in acct.all_accounts:
         print_error("Account not found")
         return
@@ -59,23 +59,58 @@ def view_statements():
     for transaction in account_rows:
 
         transaction_type = transaction["type"]
-
+        #Filters for type of transaction using in for transaction_type if user inputs other close variations of transaction type
         if chosen_type == "All" or chosen_type in transaction_type:
             shown_rows.append(transaction)
 
 
     #Printing of rows and showing of 10 most recent transactions
-    recent_rows = shown_rows[-10:]
+
     if len(shown_rows) == 0:
         print("No transactions found.")
         return
-    print(f"--- Statement: {account_number} ({account['holder_name']}) - Showing {len(recent_rows)} of {len(shown_rows)} ---")
-    print(f"{'Date':<12}{'Type':<12}{'Amount':>14}{'Balance After':>16}")  # once, above the loop
-    print("-"*54)
-    for transaction in recent_rows:
-        print(f"{transaction['date']:<12}{transaction['type']:<12}{transaction['amount']:>14,.2f}{transaction['balance_after']:>16,.2f}")
+
+    recent_rows = shown_rows[-10:]
+
+    screen_lines = build_statements(account_number, account["holder_name"],
+                                         recent_rows, len(shown_rows))
+    for line in screen_lines:
+        print(line)
+
+    #Ask user if they want to export this transaction list?
+    if acct.ask_yes_no("Export last 10 transactions to a text file? (y/n): "):
+        file_lines = screen_lines
+
+        export_statement(account_number,file_lines)
+
+
+#Prepares statements requested by account user for exporting
+def build_statements(account_number, holder_name, rows, total_rows):
+    lines = []
+    lines.append(f"--- Statement: {account_number} ({holder_name}) - Showing {len(rows)} of {total_rows} ---")
+    lines.append(f"{'Date':<12}{'Type':<12}{'Amount':>14}{'Balance After':>16}")
+    lines.append("-" * 54)
+    for transaction in rows:
+        lines.append(f"{transaction['date']:<12}{transaction['type']:<12}{transaction['amount']:>14,.2f}{transaction['balance_after']:>16,.2f}")
+    lines.append("-" * 54)
+    return lines
+
+#Creation of file for statement
+def export_statement(account_number, lines):
+    file_name = f"statements_{account_number}.txt"
+    try:
+        with open(file_name,"w", encoding="utf-8") as file:
+            for line in lines:
+                file.write(line + "\n")
+    except OSError:
+        print_error("Could not save the statement file")
+        return
+    print(f"✔ Statement exported to {file_name}")
+
+
 
 
 def monthly_interests_post():
     while True:
+
         pass
