@@ -1,9 +1,16 @@
-import transaction_history as history #Save fund transfer transactions
+
+import transaction_history as history
 import random
 from datetime import date
 
 import account_management as acct
-from ui_helpers import print_main_menu_fund_transfer, print_divider,print_error,print_success
+from ui_helpers import (
+    print_main_menu_fund_transfer,
+    print_divider,
+    print_error,
+    print_success
+)
+
 
 interbank_fee = 25.0
 
@@ -18,15 +25,15 @@ daily_transfer_limits = {
 # keyed by number so it already works once there are many accounts
 daily_transferred = {}
 
-# ---------- module menu ----------
-def fund_transfer():
 
-    running = True
-    while running:
+# ---------- module menu ----------
+
+def fund_transfer():
+    while True:
         print_main_menu_fund_transfer()
         print_divider()
-        choice = input("Select an option: ").strip()
 
+        choice = input("Select an option: ").strip()
 
         match choice:
             case "1":
@@ -39,74 +46,64 @@ def fund_transfer():
                 print_error("Invalid choice.")
 
 
-
 # ---------- transfers ----------
-def internal_transfer():
 
-    #Select and validate sender
+def internal_transfer():
+    # select and validate sender
     sender_number, sender = ask_valid_sender()
 
     if sender is None:
         return
 
-    #Ask for receiver account number
-
+    # ask for receiver account number
     receiver_number = input("Enter receiving account number: ").strip().upper()
 
-    if receiver_number == "":
+    if not receiver_number:
         print_error("All receiving details are required.")
         return
 
-    #Check if receiver exists
+    # check if receiver exists
     if receiver_number not in acct.all_accounts:
         print_error("Receiving account not found.")
         return
 
     receiver = acct.all_accounts[receiver_number]
 
-    #Prevent transfer from same account
-
+    # prevent transfer from same account
     if sender_number == receiver_number:
-        print_error("You can not transfer money to the same account")
+        print_error("You cannot transfer money to the same account.")
         return
 
-    #Check receiver status
-
-    ok, message = check_status(sender["status"])
+    # check receiver status
+    ok, message = check_status(receiver["status"])
 
     if not ok:
         print_error("Receiver: " + message)
         return
 
-    #Ask for transfer amount
+    # ask for transfer amount
     amount = ask_transfer_amount()
 
     if amount is None:
         return
 
-    #Check sender's available balance
+    # check sender's available balance
     floor = sender["min_balance"] - sender["overdraft_limit"]
 
-    ok, message = check_funds(sender["balance"], floor,amount,0.0)
+    ok, message = check_funds(sender["balance"], floor, amount, 0.0)
 
     if not ok:
         reject_transfer(message)
         return
 
-    #Check daily limit of sender
-
-    limit = daily_transfer_limits[sender["acc_type"]]
-
-    already_sent = daily_transferred.get(sender_number, 0.0)
-
-    ok, message = check_daily_limit(limit, already_sent, amount)
+    # check daily transfer limit
+    ok, message = check_transfer_limit(sender_number, sender, amount)
 
     if not ok:
         reject_transfer(message)
         return
 
-    #Show transaction details
-
+    # show transaction details
     print_divider()
     print("INTERNAL TRANSFER DETAILS")
     print_divider()
@@ -121,19 +118,20 @@ def internal_transfer():
 
     print_divider()
 
-
-    #Ask for confirmation
-    if acct.ask_yes_no("Confirm Internal transfer? (y/n): ") == False:
-        print("Transfer Cancelled.")
+    # ask for confirmation
+    if not acct.ask_yes_no("Confirm Internal transfer? (y/n): "):
+        print("Transfer cancelled.")
         return
 
-    if apply_internal_transfer(sender_number,sender,receiver_number,receiver,amount) == False:
+    if not apply_internal_transfer(
+        sender_number, sender, receiver_number, receiver, amount
+    ):
         reject_transfer("Transfer failed unexpectedly.")
         return
 
     reference = make_reference_number()
 
-    print_success(f"\nINTERNAL TRANSFER SUCCESSFUL! ")
+    print_success("INTERNAL TRANSFER SUCCESSFUL!")
     print(f"Reference Number: {reference}")
 
     print_divider()
@@ -142,118 +140,143 @@ def internal_transfer():
     print(f"Receiver Balance: PHP {receiver['balance']:,.2f}")
     print_divider()
 
-    history.record_transaction(sender_number,"Internal Transfer Out",amount,sender["balance"],f"To {receiver['holder_name']} ({receiver_number}) | Ref: {reference}")
-    history.record_transaction(receiver_number,"Internal Transfer In",amount,receiver["balance"],f"From {sender['holder_name']} ({sender_number}) | Ref: {reference}")
+    history.record_transaction(
+        sender_number,
+        "Internal Transfer Out",
+        amount,
+        sender["balance"],
+        f"To {receiver['holder_name']} ({receiver_number}) | Ref: {reference}"
+    )
+
+    history.record_transaction(
+        receiver_number,
+        "Internal Transfer In",
+        amount,
+        receiver["balance"],
+        f"From {sender['holder_name']} ({sender_number}) | Ref: {reference}"
+    )
 
 
-def apply_internal_transfer(sender_number,sender, receiver_number, receiver, amount):
-        #Old balances before transfer just in case something goes wrong
-        old_sender_balance = sender["balance"]
-        old_receiver_balance = receiver["balance"]
-        old_daily = daily_transferred.get(sender_number,0.0)
+def apply_internal_transfer(sender_number, sender, receiver_number, receiver, amount):
+    # old balances before transfer in case something goes wrong
+    old_sender_balance = sender["balance"]
+    old_receiver_balance = receiver["balance"]
+    old_daily = daily_transferred.get(sender_number, 0.0)
 
-        try:
-            #Deduct from sender
-            sender["balance"] = old_sender_balance - amount
+    try:
+        # deduct from sender
+        sender["balance"] = old_sender_balance - amount
 
-            #Add to receiver
-            receiver["balance"] = old_receiver_balance + amount
+        # add to receiver
+        receiver["balance"] = old_receiver_balance + amount
 
-            daily_transferred[sender_number] = old_daily + amount
+        daily_transferred[sender_number] = old_daily + amount
 
-            return True
+        return True
 
-        except (TypeError, ValueError):
-            #If something goes wrong restore old values
-            sender["balance"] = old_sender_balance
-            receiver["balance"] = old_receiver_balance
+    except (TypeError, ValueError):
+        # restore old values if something goes wrong
+        sender["balance"] = old_sender_balance
+        receiver["balance"] = old_receiver_balance
+        daily_transferred[sender_number] = old_daily
 
-            daily_transferred[sender_number] = old_daily
-
-            return False
+        return False
 
 
 def external_transfer():
-
     sender_number, sender = ask_valid_sender()
 
     if sender is None:
         return
 
-    #Asks User for details
+    # ask for receiving details
     bank_name = input("Enter receiving bank name: ").strip()
     receiver_number = input("Enter receiving account number: ").strip()
     receiver_name = input("Enter receiving account holder name: ").strip()
 
-    if bank_name == "" or receiver_number == "" or receiver_name == "":
+    if not bank_name or not receiver_number or not receiver_name:
         print_error("All receiving details are required.")
         return
 
     amount = ask_transfer_amount()
+
     if amount is None:
         return
 
-    # run every check BEFORE touching the balance
-    # lowest allowed balance: savings = 500, checking = -5000, time deposit = 0
+    # check available funds including interbank fee
     floor = sender["min_balance"] - sender["overdraft_limit"]
 
-    #Checl available funds including interbank fee
-    ok, message = check_funds(sender["balance"], floor, amount, interbank_fee)
+    ok, message = check_funds(
+        sender["balance"], floor, amount, interbank_fee
+    )
 
     if not ok:
         reject_transfer(message)
         return
 
-#Check daily transfer limit for this account
-    limit = daily_transfer_limits[sender["acc_type"]]
+    # check daily transfer limit
+    ok, message = check_transfer_limit(sender_number, sender, amount)
 
-    already_sent = daily_transferred.get(sender_number, 0.0)
-
-    ok, message = check_daily_limit(limit, already_sent, amount)
-
-    if ok == False:
+    if not ok:
         reject_transfer(message)
         return
 
-    # recipient verification step
+    # show recipient details
     print_divider()
+    print("EXTERNAL TRANSFER DETAILS")
+    print_divider()
+
     print(f"Bank:    {bank_name}")
     print(f"Account: {receiver_number}")
     print(f"Name:    {receiver_name}")
     print(f"Amount:  PHP {amount:,.2f}")
     print(f"Fee:     PHP {interbank_fee:.2f}")
+    print(f"Total:   PHP {amount + interbank_fee:,.2f}")
+
     print_divider()
 
-
-    if acct.ask_yes_no("Confirm transfer? (y/n): ") == False:   # reusing y/n helper
+    # ask for confirmation
+    if not acct.ask_yes_no("Confirm transfer? (y/n): "):
         print("Transfer cancelled.")
         return
 
-    if apply_external_transfer(sender_number, sender, amount, interbank_fee) == False:
+    if not apply_external_transfer(
+        sender_number, sender, amount, interbank_fee
+    ):
         reject_transfer("Transfer failed unexpectedly.")
         return
 
-    print_success(f"Transfer successful. Reference number: {make_reference_number()}")
+    reference = make_reference_number()
+
+    print_success("EXTERNAL TRANSFER SUCCESSFUL!")
+    print(f"Reference Number: {reference}")
     print_success(f"New balance: PHP {sender['balance']:,.2f}")
 
-    history.record_transaction(sender_number,"External Transfer",amount,sender["balance"],f"To {receiver_name} - {bank_name} ({receiver_number})"
+    history.record_transaction(
+        sender_number,
+        "External Transfer",
+        amount,
+        sender["balance"],
+        f"To {receiver_name} - {bank_name} ({receiver_number}) | Ref: {reference}"
     )
 
 
 # ---------- helpers ----------
 
 def reject_transfer(message):
-    # used when a check fails before any money moved
+    # used when a check fails before any money moves
     print_error(message)
     print("Transaction rolled back; no changes were made.")
 
 
 def ask_transfer_amount():
-    # returns the amount as a float, or None if the input was invalid
+    # returns the amount as a float, or None if the input is invalid
     text = input("Enter amount to transfer: ").strip()
-    if acct.is_valid_amount(text) == False:        # reusing your validator from module 1
+
+    if not acct.is_valid_amount(text):
         print_error("Invalid amount. Enter a positive number.")
         return None
+
     return round(float(text), 2)
 
 
@@ -262,35 +285,28 @@ def make_reference_number():
 
 
 def ask_valid_sender():
-
-    # Check if any accounts exist
-    if len(acct.all_accounts) == 0:
+    # check if any accounts exist
+    if not acct.all_accounts:
         print_error("No account exists yet. Create one first.")
         return "", None
 
-    # Reuse account_management's account lookup
+    # reuse account_management's account lookup
     account_number = acct.find_account()
 
-    if account_number == "":
+    if not account_number:
         return "", None
 
-    # Retrieve the selected account dictionary
+    # retrieve the selected account
     sender = acct.all_accounts[account_number]
 
-    # Check account status
+    # check account status
     ok, message = check_status(sender["status"])
 
     if not ok:
         print_error(message)
         return "", None
 
-
-
-    if not ok:
-        print_error("Receiver: " + message)
-        return
-
-    # Check time deposit maturity
+    # check time deposit maturity
     ok, message = check_time_deposit(
         sender["acc_type"],
         sender["maturity_date"]
@@ -303,59 +319,80 @@ def ask_valid_sender():
     return account_number, sender
 
 
+def check_transfer_limit(account_number, sender, amount):
+    # check daily transfer limit for this account
+    limit = daily_transfer_limits[sender["acc_type"]]
+    already_sent = daily_transferred.get(account_number, 0.0)
+
+    return check_daily_limit(limit, already_sent, amount)
+
+
 def apply_external_transfer(account_number, sender, amount, fee):
-    # the only place that changes numbers. Two things change (balance + daily total),
-    # so if the second one fails we undo the first. Returns True if it worked.
+    # update balance and daily total, restoring old values if something fails
     old_balance = sender["balance"]
     old_daily = daily_transferred.get(account_number, 0.0)
+
     try:
-        sender["balance"] = sender["balance"] - amount - fee
+        sender["balance"] = old_balance - amount - fee
         daily_transferred[account_number] = old_daily + amount
+
         return True
-    except TypeError:                      # e.g. a balance that isn't a number
+
+    except (TypeError, ValueError):
         sender["balance"] = old_balance
         daily_transferred[account_number] = old_daily
+
         return False
 
 
 # ---------- checks ----------
-# when the account storage changes. Each returns (ok, error_message)
 
-#Checks if account is active
+# each check returns (ok, error_message)
+
+# checks if account is active
 def check_status(status):
     if status != "Active":
         return False, f"This account is {status}. Only Active accounts can transfer."
+
     return True, ""
 
-#Checks if account is a timedeposit and if its transferring before maturity date
+
+# checks if a time deposit has reached its maturity date
 def check_time_deposit(acc_type, maturity_date):
     if acc_type == "TimeDeposit":
         if date.today() < date.fromisoformat(maturity_date):
             return False, "Cannot transfer from a Time Deposit account before maturity."
+
     return True, ""
 
 
-#Checks if accounts will reach overdraft limit (hey wait isnt overdraft only for checking?)
-#Checks if after transfer would leave the balance with negative
+# checks if the transfer would exceed the available funds
 def check_funds(balance, floor, amount, fee):
     # floor = the lowest balance the account is allowed to reach
     if balance - amount - fee < floor:
-        if floor < 0:
-            limit_name = "overdraft limit"
-        else:
-            limit_name = "minimum balance"
+        limit_name = "overdraft limit" if floor < 0 else "minimum balance"
+
         if fee > 0:
-            return False, (f"Insufficient funds. Interbank transfer fee (PHP {fee:.2f}) "
-                           f"would push this account below its {limit_name}.")
-        return False, f"Insufficient funds. This would push the account below its {limit_name}."
+            return False, (
+                f"Insufficient funds. Interbank transfer fee (PHP {fee:.2f}) "
+                f"would push this account below its {limit_name}."
+            )
+
+        return False, (
+            f"Insufficient funds. This would push the account below its {limit_name}."
+        )
+
     return True, ""
 
 
+# checks if the transfer exceeds the daily limit
 def check_daily_limit(limit, already_sent, amount):
     if already_sent + amount > limit:
         remaining = limit - already_sent
-        return False, (f"Daily transfer limit of PHP {limit:,.2f} exceeded. "
-                       f"Remaining today: PHP {remaining:,.2f}.")
+
+        return False, (
+            f"Daily transfer limit of PHP {limit:,.2f} exceeded. "
+            f"Remaining today: PHP {remaining:,.2f}."
+        )
+
     return True, ""
-
-
