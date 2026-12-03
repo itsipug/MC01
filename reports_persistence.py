@@ -4,9 +4,6 @@ import transaction_history
 from ui_helpers import print_divider, print_main_menu_reports, print_error, print_success
 from login_access_control import is_branch_manager
 
-records.audit_log
-transaction_history.transactions
-
 ACCOUNTS_FILE = "accounts.txt"
 TRANSACTIONS_FILE = "transactions.txt"
 AUDIT_FILE = "audit.txt"
@@ -279,4 +276,3 @@ def show_audit_trail():
 
     for entry in records.audit_log:
         print(f"{entry[0]} | {entry[1]} | {entry[2]} | {entry[3]}")
-

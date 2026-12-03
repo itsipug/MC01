@@ -3,7 +3,6 @@ import account_management as acct
 from datetime import date                    # to compare today with the maturity date
 import transaction_history as history     #To save deposit/withdrawals
 
-# SecureBank - Module 2: Deposit & Withdrawal (Milestone 1)
 # - deposit money
 # - withdraw money with the rules for each account type
 
@@ -11,7 +10,6 @@ OVERDRAFT_FEE = 50.0
 LARGE_TRANSACTION = 20000.0    # above this we need to confirm twice
 
 # daily withdrawal limits per account type
-# (brief doesn't give numbers so these are ours)
 SAVINGS_DAILY_LIMIT = 50000.0
 CHECKING_DAILY_LIMIT = 100000.0
 TIME_DEPOSIT_DAILY_LIMIT = 200000.0
@@ -27,7 +25,6 @@ def get_daily_limit(acc_type):
 
 def get_withdrawn_today(number):
     # adds up today's withdrawals from the transaction history
-    # (overdraft fees are a different type so they don't count)
     today = str(date.today())
     total = 0.0
     for t in history.get_account_transactions(number):
@@ -99,9 +96,6 @@ def deposit():
     print_green(f"New balance: PHP {account['balance']:,.2f}")
 
 #  withdrawal
-# order of the checks:
-# account -> time deposit lock -> amount -> daily limit -> balance rules per type -> large confirm -> then change the balance
-# balance only changes at the very end after everything passed
 def withdraw():
     number = select_account()
     if number == "":
@@ -109,7 +103,6 @@ def withdraw():
 
     account = acct.all_accounts[number]
 
-    # time deposit lock
     # dates are "YYYY-MM-DD" text so comparing them as text works
     # we check this before asking the amount since it's blocked no matter what
     if account["acc_type"] == "TimeDeposit":
@@ -130,8 +123,7 @@ def withdraw():
         print_error(f"  Remaining allowance today: PHP {remaining:,.2f}")
         return
 
-    # balance rules per account type
-    # uses_overdraft remembers if we need to charge the 50 fee later
+    # uses_overdraft - if we need to charge the 50 fee later
     uses_overdraft = False
 
     if account["acc_type"] == "Savings":
@@ -143,14 +135,13 @@ def withdraw():
             return
 
     elif account["acc_type"] == "Checking":
-        # checking can go below zero but only up to the overdraft limit
         if amount > account["balance"]:
             # the fee counts too so we subtract it when checking the limit
             balance_after = account["balance"] - amount - OVERDRAFT_FEE
             if balance_after < -account["overdraft_limit"]:
                 print_error(f"ERROR: This withdrawal would go past the overdraft limit of PHP {account['overdraft_limit']:,.2f}.")
                 return
-            # warn first then ask
+            # warn then ask
             print(f"Current balance: PHP {account['balance']:,.2f}")
             print("⚠ This withdrawal exceeds the available balance. Overdraft")
             print(f"  protection will apply a PHP {OVERDRAFT_FEE:.2f} fee.")

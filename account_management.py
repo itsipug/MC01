@@ -1,4 +1,3 @@
-# SecureBank - Module 1: Account Management (Milestone 1)
 # - make one account (savings, checking, or time deposit)
 # - view the account
 # - manager can freeze then close it
@@ -8,8 +7,6 @@ from ui_helpers import print_main_menu_account_management, print_divider, print_
     ask_yes_no, print_green
 from login_access_control import is_branch_manager
 from records import record_audit
-# account variables
-# these are global - module 2 uses them too
 
 all_accounts = {}
 
@@ -17,14 +14,12 @@ all_accounts = {}
 BRANCH_CODE = "BR01"
 next_sequence = 234        # next number to give out, goes up by 1 every new account
 
-# rules (capital letters so they're easier to change)
 SAVINGS_RATE = 2.5
 SAVINGS_MIN_BALANCE = 500.0
 CHECKING_OVERDRAFT_LIMIT = 5000.0
 TIME_DEPOSIT_MIN = 1000.0
 
 def make_account_number():
-    # makes BR01-00234 then adds 1 to the counter for the next one
     global next_sequence
     number = f"{BRANCH_CODE}-{next_sequence:05d}"   # 05d = fill with zeros up to 5 digits
     next_sequence = next_sequence + 1
