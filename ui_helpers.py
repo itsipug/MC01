@@ -58,5 +58,15 @@ def print_main_menu_statements():
     print("2. Run Monthly Interest Posting")
     print("3. Return to Main Menu")
 
+def print_main_menu_reports():
+    """Prints full main menu for reports and persistence module"""
+    print_header("SecureBank - Reports & Persistence")
+    print("1. Save All Data")
+    print("2. Load All Data")
+    print("3. Account Type Distribution")
+    print("4. Interest & Overdraft Fee Summary")
+    print("5. Audit Trail (Freeze/Close History)")
+    print("6. Return to Main Menu")
+
 def print_error(message):
     print(f"{RED}✖ ERROR: {message} {RESET}")

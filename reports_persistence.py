@@ -1,8 +1,9 @@
 import account_management as account
 import records
 import transaction_history
-from ui_helpers import print_divider,print_error,GREEN,RESET
+from ui_helpers import print_divider, print_main_menu_reports, print_error, GREEN,RESET
 from login_access_control import is_branch_manager
+
 records.audit_log
 transaction_history.transactions
 
@@ -19,17 +20,8 @@ def reports_menu(staff, staff_directory=None):
         return
 
     running = True
-    #TODO:Create menu in helper ui and replace with this
     while running:
-        print_divider()
-        print("SecureBank - Reports & Data Persistence")
-        print_divider()
-        print("1. Save All Data")
-        print("2. Load All Data")
-        print("3. Account Type Distribution")
-        print("4. Interest & Overdraft Fee Summary")
-        print("5. Audit Trail (Freeze/Close History)")
-        print("6. Return to Main Menu")
+        print_main_menu_reports()
         print_divider()
         choice = input("Select an option: ").strip()
 
