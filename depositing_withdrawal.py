@@ -128,8 +128,6 @@ def withdraw():
     if select_account() == False:
         return
 
-    # time deposit lock
-    # dates are "YYYY-MM-DD" text so comparing them as text works
     # we check this before asking the amount since it's blocked no matter what
     if selected_account["acc_type"] == "TimeDeposit":
         today = str(date.today())
