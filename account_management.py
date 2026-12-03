@@ -6,7 +6,6 @@
 from datetime import date, timedelta   # for the maturity date
 from ui_helpers import print_main_menu_account_management, print_divider
 from login_access_control import is_branch_manager
-from records import record_transaction, record_audit
 # account variables
 # these are global - module 2 uses them too
 
