@@ -9,13 +9,6 @@ transaction_log = []
 # action is "Freeze" or "Close"
 audit_log = []
 
-
-def record_transaction(account_number, trans_type, amount, balance_after):
-    # adds one line to the transaction history
-    entry = (str(date.today()), account_number, trans_type, amount, balance_after)
-    transaction_log.append(entry)
-
-
 def record_audit(staff, account_number, action):
     # adds one line to the audit trail (who froze/closed which account)
     # use the staff name if the login gave one, if not use the role
