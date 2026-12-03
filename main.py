@@ -27,10 +27,9 @@ if current_staff is not None:
             case "4":
                 statements_interests()
             case "5":
-                #Checks if user is branch manager otherwise is restricted from access
+                # Reports & Persistence, managers only
                 if requires_manager(current_staff):
-                    print("Sup manager")
-                    print("check this out")
+                    reports_menu(current_staff)
             case "6":
                 print("Logging out....")
                 break

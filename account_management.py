@@ -4,26 +4,13 @@
 # - manager can freeze then close it
 
 from datetime import date, timedelta   # for the maturity date
-
-import login_access_control
 from ui_helpers import print_main_menu_account_management, print_divider
 from login_access_control import is_branch_manager
+from records import record_transaction, record_audit
 # account variables
 # these are global - module 2 uses them too
 
 all_accounts = {}
-
-has_account = False
-acc_number = ""
-holder_name = ""
-acc_type = ""
-balance = 0.0
-status = ""
-interest_rate = 0.0
-min_balance = 0.0
-overdraft_limit = 0.0
-term_days = 0
-maturity_date = ""
 
 # account number = branch code + sequence
 BRANCH_CODE = "BR01"
@@ -88,9 +75,8 @@ def find_account():
         return ""
     return entered
 
-# ---------- input functions ----------
+#  input functions
 # all of these loop until the input is valid so it never crashes
-# on a wrong answer, it just asks again
 
 def ask_account_type():
     while True:
@@ -286,10 +272,6 @@ def freeze_or_close_account(staff):
         print("X ACCESS DENIED: Freezing/closing accounts requires Branch Manager privileges.")
         return
 
-    if has_account == False:
-        print("X No account exists yet.")
-        return
-
     number = find_account()
     if number == "":
         return
@@ -308,7 +290,7 @@ def freeze_or_close_account(staff):
         else:
             print("Cancelled. No changes made.")
     else:  # frozen
-        # frozen -> closed (can't undo so we ask first)
+        # frozen -> closed
         if ask_yes_no("Close this account permanently? (y/n): "):
             account["status"] = "Closed"
             print("✔ Account is now CLOSED.")
@@ -320,8 +302,6 @@ def freeze_or_close_account(staff):
 # main menu calls this: accounts(staff/role)
 # staff is the logged in staff info from the login (has the role inside)
 def accounts(staff):
-    global current_role
-    current_role = staff["role"]    # save the role so we know who is logged in
     running = True
     while running:                  # keeps showing the menu until they pick return
         print_main_menu_account_management()
