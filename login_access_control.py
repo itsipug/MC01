@@ -1,6 +1,6 @@
-from ui_helpers import print_header
+from ui_helpers import print_header, PURPLE, RESET, print_error, BOLD
 
-#Initializing Variables
+#Maximum amount of attempts for a user to login
 max_attempts = 3
 staff_credentials = {
     "teller": {"name": "Adrian Serrano", "password": "admin123", "role": "TELLER"},
@@ -26,12 +26,12 @@ def login():
         staff = staff_credentials.get(username)
         if staff is not None and staff["password"] == password:
             print("Login Successful!")
-            print(f"Welcome, {staff['name']} - Role: {staff['role']}")
+            print(f"{PURPLE}{BOLD}Welcome, {staff['name']} - Role: {staff['role']}{RESET}")
             return staff
 
-        print(f"Incorrect Username or Password. Attempt {attempt} of {max_attempts}")
+        print_error(f"Incorrect Username or Password. Attempt {attempt} of {max_attempts}")
 
-    print("Too many failed attempts. Access will be locked for this session ")
+    print_error("Too many failed attempts. Access will be locked for this session ")
     return None
 
 def is_branch_manager(staff):

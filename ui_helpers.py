@@ -1,10 +1,13 @@
 #Purpose of this file is for anything design related needed by the whole file
 
 #Color for ui can be called by the rest of the file
-RED = "\033[31m"
-GREEN = "\033[32m"
-YELLOW = "\033[33m"
+RED = "\033[38;5;196m"
+GREEN = "\033[38;5;46m"
+YELLOW = "\033[38;5;226m"
+PURPLE = "\033[38;5;129m"
+BOLD = "\033[1m"
 RESET = "\033[0m"
+
 
 ui_design_width = 50
 
@@ -88,7 +91,7 @@ def ask_yes_no(prompt):
         print_error("Please type y or n.")
 
 def print_success(message):
-    print(f"{GREEN}✔ {message}{RESET}")
+    print(f"{GREEN}{BOLD}✔ {message}{RESET}")
 
 def print_error(message):
-    print(f"{RED}✖ ERROR: {message} {RESET}")
+    print(f"{RED}{BOLD}✖ ERROR: {message} {RESET}")

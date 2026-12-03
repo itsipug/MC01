@@ -3,7 +3,7 @@ import random
 from datetime import date
 
 import account_management as acct
-from ui_helpers import print_main_menu_fund_transfer, print_divider,print_error,GREEN,RESET
+from ui_helpers import print_main_menu_fund_transfer, print_divider,print_error,print_success
 
 interbank_fee = 25.0
 
@@ -18,13 +18,9 @@ daily_transfer_limits = {
 # keyed by number so it already works once there are many accounts
 daily_transferred = {}
 
-# every successful transfer is saved as a tuple, module 4 will read these later
-# (date, account number, type, amount, balance after)
-
-
-
 # ---------- module menu ----------
 def fund_transfer():
+
     running = True
     while running:
         print_main_menu_fund_transfer()
@@ -135,10 +131,9 @@ def internal_transfer():
         reject_transfer("Transfer failed unexpectedly.")
         return
 
-    #TODO: Record transactions for both accounts
     reference = make_reference_number()
 
-    print(f"\n{GREEN}✔ INTERNAL TRANSFER SUCCESSFUL! {RESET}")
+    print_success(f"\nINTERNAL TRANSFER SUCCESSFUL! ")
     print(f"Reference Number: {reference}")
 
     print_divider()
@@ -238,8 +233,8 @@ def external_transfer():
         reject_transfer("Transfer failed unexpectedly.")
         return
 
-    print(f"{GREEN}✔ Transfer successful. Reference number: {make_reference_number()}{RESET}")
-    print(f"{GREEN}New balance: PHP {sender['balance']:,.2f}{RESET}")
+    print_success(f"Transfer successful. Reference number: {make_reference_number()}")
+    print_success(f"New balance: PHP {sender['balance']:,.2f}")
 
     history.record_transaction(sender_number,"External Transfer",amount,sender["balance"],f"To {receiver_name} - {bank_name} ({receiver_number})"
     )
@@ -321,10 +316,6 @@ def apply_external_transfer(account_number, sender, amount, fee):
         sender["balance"] = old_balance
         daily_transferred[account_number] = old_daily
         return False
-
-
-
-
 
 
 # ---------- checks ----------

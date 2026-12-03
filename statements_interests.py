@@ -1,4 +1,4 @@
-from ui_helpers import print_main_menu_statements, print_divider, print_error,GREEN,RESET
+from ui_helpers import print_main_menu_statements, print_divider, print_error, print_success
 import account_management as acct
 import transaction_history as history
 from datetime import date
@@ -160,8 +160,8 @@ def monthly_interests_post():
         print("No eligible accounts for interest posting.")
         return
 
-    print(f"{GREEN}✔ Interest posted to {eligible_count} eligible Savings/Time Deposit accounts.{RESET}")
-    print(f"{GREEN}Total interest posted this cycle: PHP {total_interest:,.2f}{RESET}")
+    print_success(f"Interest posted to {eligible_count} eligible Savings/Time Deposit accounts.")
+    print(f"Total interest posted this cycle: PHP {total_interest:,.2f}")
 
 
 
