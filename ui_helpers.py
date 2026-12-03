@@ -1,5 +1,11 @@
 #Purpose of this file is for anything design related needed by the whole file
 
+#Color for ui can be called by the rest of the file
+RED = "\033[31m"
+GREEN = "\033[32m"
+YELLOW = "\033[33m"
+RESET = "\033[0m"
+
 ui_design_width = 50
 
 def print_header(title):
@@ -53,4 +59,4 @@ def print_main_menu_statements():
     print("3. Return to Main Menu")
 
 def print_error(message):
-    print(f"✖ ERROR: {message}")
+    print(f"{RED}✖ ERROR: {message} {RESET}")

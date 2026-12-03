@@ -3,7 +3,7 @@ import random
 from datetime import date
 
 import account_management as acct
-from ui_helpers import print_main_menu_fund_transfer, print_divider,print_error
+from ui_helpers import print_main_menu_fund_transfer, print_divider,print_error,GREEN,RESET
 
 interbank_fee = 25.0
 
@@ -138,7 +138,7 @@ def internal_transfer():
     #TODO: Record transactions for both accounts
     reference = make_reference_number()
 
-    print("\n✔ INTERNAL TRANSFER SUCCESSFUL!")
+    print(f"\n{GREEN}✔ INTERNAL TRANSFER SUCCESSFUL! {RESET}")
     print(f"Reference Number: {reference}")
 
     print_divider()
@@ -238,8 +238,8 @@ def external_transfer():
         reject_transfer("Transfer failed unexpectedly.")
         return
 
-    print(f"✔ Transfer successful. Reference number: {make_reference_number()}")
-    print(f"New balance: PHP {sender['balance']:,.2f}")
+    print(f"{GREEN}✔ Transfer successful. Reference number: {make_reference_number()}{RESET}")
+    print(f"{GREEN}New balance: PHP {sender['balance']:,.2f}{RESET}")
 
     history.record_transaction(sender_number,"External Transfer",amount,sender["balance"],f"To {receiver_name} - {bank_name} ({receiver_number})"
     )

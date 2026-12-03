@@ -1,7 +1,7 @@
 import account_management as account
 import records
 import transaction_history
-from ui_helpers import print_divider
+from ui_helpers import print_divider,print_error,GREEN,RESET
 from login_access_control import is_branch_manager
 records.audit_log
 transaction_history.transactions
@@ -15,7 +15,7 @@ STAFF_FILE = "staff.txt"
 def reports_menu(staff, staff_directory=None):
     # manager only
     if not is_branch_manager(staff):
-        print("X ACCESS DENIED: This module requires Branch Manager privileges.")
+        print_error("ACCESS DENIED: This module requires Branch Manager privileges.")
         return
 
     running = True
@@ -46,7 +46,7 @@ def reports_menu(staff, staff_directory=None):
         elif choice == "6":
             running = False
         else:
-            print("X Invalid option. Please enter 1-6.")
+            print_error("Invalid option. Please enter 1-6.")
 
 def save_all_data(staff_directory=None):
     try:
@@ -82,10 +82,10 @@ def save_all_data(staff_directory=None):
                     file.write(f"{username}|{person['password']}|{person['name']}|{person['role']}\n")
 
     except OSError:
-        print("X ERROR: Could not save the data.")
+        print_error("ERROR: Could not save the data.")
         return False
 
-    print("✔ Data saved.")
+    print(f"{GREEN}✔ Data saved.{RESET}")
     return True
 
 def read_file(filename, field_count):
@@ -176,15 +176,15 @@ def load_all_data(staff_directory=None):
         if staff_directory is not None:
             new_staff = load_staff_file()
     except FileNotFoundError as error:
-        print(f"X ERROR: '{error.filename}' not found or incomplete.")
+        print_error(f"ERROR: '{error.filename}' not found or incomplete.")
         print("  Load aborted to protect existing in-memory data.")
         return False
     except ValueError as error:
-        print(f"X ERROR: {error}")
+        print_error(f"ERROR: {error}")
         print("  Load aborted to protect existing in-memory data.")
         return False
     except OSError:
-        print("X ERROR: Could not read the files.")
+        print_error("ERROR: Could not read the files.")
         print("  Load aborted to protect existing in-memory data.")
         return False
 
@@ -205,7 +205,7 @@ def load_all_data(staff_directory=None):
         if sequence >= account.next_sequence:
             account.next_sequence = sequence + 1
 
-    print(f"✔ Data loaded: {len(new_accounts)} accounts, {len(new_transactions)} transactions.")
+    print(f"{GREEN}✔ Data loaded: {len(new_accounts)} accounts, {len(new_transactions)} transactions.{RESET}")
     return True
 
 
@@ -224,7 +224,7 @@ def startup_load(staff_directory=None):
 # reports
 def account_type_distribution():
     if len(account.all_accounts) == 0:
-        print("X No accounts on file yet.")
+        print_error("No accounts on file yet.")
         return
 
     # a set only keeps unique values, so each type shows up once
@@ -247,7 +247,7 @@ def account_type_distribution():
 
 def interest_and_fee_summary():
     if len(account.all_accounts) == 0:
-        print("X No accounts on file yet.")
+        print_error("No accounts on file yet.")
         return
 
     print("- Interest & Overdraft Fee Summary -")

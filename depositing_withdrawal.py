@@ -1,4 +1,4 @@
-from ui_helpers import print_divider,print_main_menu_deposit_withdrawal
+from ui_helpers import print_divider,print_main_menu_deposit_withdrawal,print_error,YELLOW,RESET,GREEN
 import account_management as acct
 from account_management import all_accounts
 from datetime import date                    # to compare today with the maturity date
@@ -54,17 +54,17 @@ def select_account():
 
     # does the number match?
     if entered not in all_accounts:
-        print("X Account not found.")
+        print_error("Account not found.")
         return False
 
     account = all_accounts[entered]
 
     # only active accounts can do transactions
     if account["acc_type"] == "Frozen":
-        print("X ERROR: This account is FROZEN. No transactions allowed.")
+        print_error("ERROR: This account is FROZEN. No transactions allowed.")
         return False
     if account["status"] == "Closed":
-        print("X ERROR: This account is CLOSED. No transactions allowed.")
+        print_error("ERROR: This account is CLOSED. No transactions allowed.")
         return False
 
     # if it's a different account than before (new one was made)
@@ -85,7 +85,7 @@ def ask_amount(word):
         text = input(f"Enter {word} amount: ").strip()
         if acct.is_valid_amount(text):
             return float(text)
-        print("X INVALID AMOUNT. Enter a positive number.")
+        print_error("INVALID AMOUNT. Enter a positive number.")
 
 
 def double_confirm(word, amount):
@@ -94,13 +94,13 @@ def double_confirm(word, amount):
     if amount <= LARGE_TRANSACTION:
         return True        # small amount, skip
 
-    print(f"⚠ Large transaction detected (over PHP {LARGE_TRANSACTION:,.0f}). Please confirm twice.")
+    print(f"{YELLOW}⚠ Large transaction detected (over PHP {LARGE_TRANSACTION:,.0f}). Please confirm twice.{RESET}")
     # 1st confirm
     if acct.ask_yes_no(f"Confirm {word} of PHP {amount:,.2f}? (y/n): ") == False:
         print("Transaction cancelled by staff.")
         return False
     # 2nd confirm
-    if acct.ask_yes_no("Confirm AGAIN to proceed? (y/n): ") == False:
+    if acct.ask_yes_no(f"{YELLOW}Confirm AGAIN to proceed? (y/n):  {RESET}") == False:
         print("Transaction cancelled by staff.")
         return False
     return True
@@ -121,8 +121,8 @@ def deposit():
 
     # all good, add the money
     selected_account["balance"] = selected_account["balance"] + amount
-    print("✔ Deposit processed.")
-    print(f"New balance: PHP {selected_account['balance']:,.2f}")
+    print(f"{GREEN} ✔ Deposit processed. {RESET}")
+    print(f"{GREEN} New balance: PHP {selected_account['balance']:,.2f} {RESET}")
 
     history.record_transaction(tracked_account,"Deposit",amount,selected_account["balance"],"Cash Deposit")
 
@@ -143,7 +143,7 @@ def withdraw():
     if selected_account["acc_type"] == "TimeDeposit":
         today = str(date.today())
         if today < selected_account["maturity_date"]:
-            print("X ERROR: This is a Time Deposit account. Withdrawals are locked")
+            print_error("ERROR: This is a Time Deposit account. Withdrawals are locked")
             print(f"  until the maturity date ({selected_account['maturity_date']}).")
             return
 
@@ -153,7 +153,7 @@ def withdraw():
     daily_limit = get_daily_limit()
     if withdrawn_today + amount > daily_limit:
         remaining = daily_limit - withdrawn_today
-        print(f"X ERROR: Daily withdrawal limit of PHP {daily_limit:,.2f} would be exceeded.")
+        print_error(f"ERROR: Daily withdrawal limit of PHP {daily_limit:,.2f} would be exceeded.")
         print(f"  Remaining allowance today: PHP {remaining:,.2f}")
         return
 
@@ -165,7 +165,7 @@ def withdraw():
         # savings must keep the minimum balance (500)
         if selected_account["balance"] - amount < selected_account["min_balance"]:
             available = selected_account["balance"] - selected_account["min_balance"]
-            print(f"X ERROR: Savings accounts must keep a minimum balance of PHP {selected_account["min_balance"]:,.2f}.")
+            print_error(f"ERROR: Savings accounts must keep a minimum balance of PHP {selected_account["min_balance"]:,.2f}.")
             print(f"  Maximum you can withdraw now: PHP {available:,.2f}")
             return
 
@@ -175,7 +175,7 @@ def withdraw():
             # the fee counts too so we subtract it when checking the limit
             balance_after = selected_account["balance"] - amount - OVERDRAFT_FEE
             if balance_after < -selected_account["overdraft_limit"]:
-                print(f"X ERROR: This withdrawal would go past the overdraft limit of PHP {selected_account['overdraft_limit']:,.2f}.")
+                print_error(f"ERROR: This withdrawal would go past the overdraft limit of PHP {selected_account['overdraft_limit']:,.2f}.")
                 return
             # warn first then ask
             print(f"Current balance: PHP {selected_account['balance']:,.2f}")
@@ -189,7 +189,7 @@ def withdraw():
     else:  # time deposit that already matured
         # no overdraft, can't go below zero
         if amount > selected_account["balance"]:
-            print(f"X ERROR: Insufficient funds. Balance is PHP {selected_account['balance']:,.2f}.")
+            print_error(f"ERROR: Insufficient funds. Balance is PHP {selected_account['balance']:,.2f}.")
             return
 
     # confirm twice if big
@@ -202,11 +202,11 @@ def withdraw():
 
     if uses_overdraft:
         selected_account["balance"] = selected_account["balance"] - OVERDRAFT_FEE
-        print("✔ Withdrawal processed with overdraft.")
-        print(f"New balance: PHP {selected_account["balance"]:,.2f} (includes PHP {OVERDRAFT_FEE:.2f} overdraft fee)")
+        print(f"{GREEN} ✔ Withdrawal processed with overdraft. {RESET}")
+        print(f"{GREEN}New balance: PHP {selected_account["balance"]:,.2f} (includes PHP {OVERDRAFT_FEE:.2f} overdraft fee){RESET}")
     else:
-        print("✔ Withdrawal processed.")
-        print(f"New balance: PHP {selected_account["balance"]:,.2f}")
+        print(f"{GREEN} ✔ Withdrawal processed. {RESET}")
+        print(f"{GREEN} New balance: PHP {selected_account["balance"]:,.2f} {RESET}")
 
     print(f"Withdrawn today: PHP {withdrawn_today:,.2f} of PHP {daily_limit:,.2f} limit")
 
@@ -229,4 +229,4 @@ def deposit_withdrawal():
         elif choice == "3":
             running = False    # back to main menu
         else:
-            print("X Invalid option. Please enter 1-3.")
+            print_error("Invalid option. Please enter 1-3.")

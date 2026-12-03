@@ -1,4 +1,4 @@
-from ui_helpers import print_main_menu_statements, print_divider, print_error
+from ui_helpers import print_main_menu_statements, print_divider, print_error,GREEN,RESET
 import account_management as acct
 import transaction_history as history
 from datetime import date
@@ -44,7 +44,7 @@ def view_statements():
     account_rows = history.get_account_transactions(account_number)
 
     #Transaction type filter
-    valid_types = ("Deposit", "Withdrawal", "Interest" ,"Transfer", "All")
+    valid_types = ("Deposit", "Withdrawal", "Interest" , "Transfer", "All")
 
 
     while True:
@@ -108,7 +108,7 @@ def export_statement(account_number, lines):
     except OSError:
         print_error("Could not save the statement file")
         return
-    print(f"✔ Statement exported to {file_name}")
+    print(f"✔ Statement exported to {file_name}") #Todo Add color here
 
 #Checks if date inputted by user is correct
 def ask_date(prompt):
@@ -160,8 +160,8 @@ def monthly_interests_post():
         print("No eligible accounts for interest posting.")
         return
 
-    print(f"✔ Interest posted to {eligible_count} eligible Savings/Time Deposit accounts.")
-    print(f"Total interest posted this cycle: PHP {total_interest:,.2f}")
+    print(f"{GREEN}✔ Interest posted to {eligible_count} eligible Savings/Time Deposit accounts.{RESET}")
+    print(f"{GREEN}Total interest posted this cycle: PHP {total_interest:,.2f}{RESET}")
 
 
 

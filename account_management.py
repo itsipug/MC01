@@ -4,7 +4,7 @@
 # - manager can freeze then close it
 
 from datetime import date, timedelta   # for the maturity date
-from ui_helpers import print_main_menu_account_management, print_divider
+from ui_helpers import print_main_menu_account_management, print_divider, print_error, GREEN, RESET
 from login_access_control import is_branch_manager
 from records import record_audit
 # account variables
@@ -46,7 +46,7 @@ def ask_yes_no(prompt):
             return True
         if answer == "n":
             return False
-        print("X Please type y or n.")
+        print_error("INVALID: Please type y or n")
 
 def make_account_number():
     # makes BR01-00234 then adds 1 to the counter for the next one
@@ -71,7 +71,7 @@ def find_account():
 
     entered = input("Enter account number: ").strip().upper()
     if entered not in all_accounts:
-        print("X Account not found.")
+        print_error(" Account not found.")
         return ""
     return entered
 
@@ -89,7 +89,7 @@ def ask_account_type():
         elif text == "timedeposit" or text == "time deposit":
             return "TimeDeposit"
         else:
-            print("X INVALID CHOICE. Try again")
+            print_error("INVALID CHOICE. Try Again.")
 
 
 def ask_term():
@@ -97,7 +97,7 @@ def ask_term():
         text = input("Enter deposit term (30/60/90 days): ").strip()
         if text == "30" or text == "60" or text == "90":
             return int(text)
-        print("X Term must be 30, 60, or 90. Try again!")
+        print_error("Term must be 30, 60, or 90. Try again!")
 
 
 def ask_initial_deposit(minimum):
@@ -105,9 +105,9 @@ def ask_initial_deposit(minimum):
     while True:
         text = input("Enter initial deposit amount: ").strip()
         if is_valid_amount(text) == False:
-            print("X INVALID AMOUNT. Enter a positive number.")
+            print_error("INVALID AMOUNT. Enter a positive number.")
         elif float(text) < minimum:
-            print(f"X Minimum opening deposit is PHP {minimum:,.2f}. Try again!")
+            print_error(f"Minimum opening deposit is PHP {minimum:,.2f}. Try again!")
         else:
             return float(text)
 
@@ -118,8 +118,8 @@ def print_new_account(number):
     # shows the summary of a newly made account
     account = all_accounts[number]  # get this account's dictionary
 
-    print("✔ Account created successfully!")
-    print(f"Account Number: {number}")
+    print(f"{GREEN} ✔ Account created successfully! {RESET}")
+    print(f"{GREEN}Account Number: {number} {RESET}")
     if account["acc_type"] == "TimeDeposit":
         print(f"Type: Time Deposit ({account['term_days']}-day term, matures {account['maturity_date']})")
         print(f"Interest Rate: {account['interest_rate']:.2f}% ({account['term_days']}-day tier)")
@@ -135,7 +135,7 @@ def create_account():
 
     name = input("Enter account holder name: ").strip()
     if name == "":
-        print("X Name cannot be empty. Try again!")
+        print_error("Name cannot be empty. Try again!")
         return
 
     chosen_type = ask_account_type()
@@ -220,19 +220,19 @@ def view_account():
 
 def search_accounts():
     if len(all_accounts) == 0:
-        print("X No accounts exist yet. Create one first.")
+        print_error("No accounts exist yet. Create one first.")
         return
 
     choice = input("Search by (1) Name or (2) Type: ").strip()
     if choice == "1":
         keyword = input("Enter name (or part of it): ").strip().lower()
         if keyword == "":
-            print("X Search cannot be empty.")
+            print_error("Search cannot be empty.")
             return
     elif choice == "2":
         keyword = ask_account_type()
     else:
-        print("X Invalid choice. Enter 1 or 2.")
+        print_error("Invalid choice. Enter 1 or 2.")
         return
 
     found = 0
@@ -269,7 +269,7 @@ def freeze_or_close_account(staff):
 
     # check the role first, before anything else
     if not is_branch_manager(staff):
-        print("X ACCESS DENIED: Freezing/closing accounts requires Branch Manager privileges.")
+        print_error("ACCESS DENIED: Freezing/closing accounts requires Branch Manager privileges.")
         return
 
     number = find_account()
@@ -280,7 +280,7 @@ def freeze_or_close_account(staff):
     print(f"Current status: {account['status']}")
 
     if account["status"] == "Closed":
-        print("X This account is already closed.")
+        print_error("This account is already closed.")
 
     elif account["status"] == "Active":
         # active -> frozen
@@ -289,7 +289,7 @@ def freeze_or_close_account(staff):
 
             record_audit(staff, number, "Freeze")
 
-            print("✔ Account is now FROZEN.")
+            print(f"{GREEN} ✔ Account is now FROZEN. {RESET}")
         else:
             print("Cancelled. No changes made.")
 
@@ -299,7 +299,7 @@ def freeze_or_close_account(staff):
 
             record_audit(staff, number, "Close")
 
-            print("✔ Account is now CLOSED.")
+            print(f"{GREEN} ✔ Account is now CLOSED. {RESET}")
         else:
             print("Cancelled. No changes made.")
 
@@ -325,4 +325,4 @@ def accounts(staff):
             # goes back to the main menu
             running = False
         else:
-            print("X Invalid option. Please enter 1-4.")
+            print_error("Invalid option. Please enter 1-4.")

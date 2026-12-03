@@ -1,5 +1,5 @@
 from login_access_control import login,requires_manager
-from ui_helpers import print_divider, print_main_menu
+from ui_helpers import print_divider, print_main_menu,print_error
 from account_management import accounts
 from depositing_withdrawal import deposit_withdrawal
 from fund_transfer import fund_transfer
@@ -27,12 +27,13 @@ if current_staff is not None:
             case "4":
                 statements_interests()
             case "5":
+                # Reports & Persistence, managers only
                 if requires_manager(current_staff):
                     reports_menu(current_staff)
             case "6":
                 print("Logging out....")
                 break
             case _:
-                print("Invalid option")
+                print_error("Invalid option")
 
 
