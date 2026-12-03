@@ -1,4 +1,3 @@
-from datetime import date
 from ui_helpers import print_divider, print_main_menu_deposit_withdrawal, is_valid_amount, ask_yes_no, YELLOW,RESET,GREEN
 import account_management as acct
 from datetime import date                    # to compare today with the maturity date
@@ -16,9 +15,6 @@ LARGE_TRANSACTION = 20000.0    # above this we need to confirm twice
 SAVINGS_DAILY_LIMIT = 50000.0
 CHECKING_DAILY_LIMIT = 100000.0
 TIME_DEPOSIT_DAILY_LIMIT = 200000.0
-
-# running total for the session
-withdrawn_today = {}
 
 #  helper functions
 def get_daily_limit(acc_type):
@@ -41,7 +37,7 @@ def get_withdrawn_today(number):
 
 def select_account():
     # asks for the account number and checks if we can use it
-    # returns True if ok, False if we should stop
+    # returns the account number if ok, "" if we should stop
     number = acct.find_account()
     if number == "":
         return ""
@@ -73,11 +69,11 @@ def double_confirm(word, amount):
 
     print(f"{YELLOW}⚠ Large transaction detected (over PHP {LARGE_TRANSACTION:,.0f}). Please confirm twice.{RESET}")
     # 1st confirm
-    if acct.ask_yes_no(f"Confirm {word} of PHP {amount:,.2f}? (y/n): ") == False:
+    if ask_yes_no(f"Confirm {word} of PHP {amount:,.2f}? (y/n): ") == False:
         print("Transaction cancelled by staff.")
         return False
     # 2nd confirm
-    if acct.ask_yes_no(f"{YELLOW}Confirm AGAIN to proceed? (y/n):  {RESET}") == False:
+    if ask_yes_no(f"{YELLOW}Confirm AGAIN to proceed? (y/n):  {RESET}") == False:
         print("Transaction cancelled by staff.")
         return False
     return True
@@ -125,10 +121,11 @@ def withdraw():
 
     amount = ask_amount("withdrawal")
 
-    # daily limit (add the new amount to what was already withdrawn)
+    # daily limit (add the new amount to what was already withdrawn today)
     daily_limit = get_daily_limit(account["acc_type"])
-    if withdrawn_today[number] + amount > daily_limit:
-        remaining = daily_limit - withdrawn_today[number]
+    already = get_withdrawn_today(number)
+    if already + amount > daily_limit:
+        remaining = daily_limit - already
         print(f"X ERROR: Daily withdrawal limit of PHP {daily_limit:,.2f} would be exceeded.")
         print(f"  Remaining allowance today: PHP {remaining:,.2f}")
         return
@@ -141,7 +138,7 @@ def withdraw():
         # savings must keep the minimum balance (500)
         if account["balance"] - amount < account["min_balance"]:
             available = account["balance"] - account["min_balance"]
-            print(f"Savings accounts must keep a minimum balance of PHP {account['min_balance']:,.2f}.")
+            print(f"X ERROR: Savings accounts must keep a minimum balance of PHP {account['min_balance']:,.2f}.")
             print(f"  Maximum you can withdraw now: PHP {available:,.2f}")
             return
 
@@ -151,7 +148,7 @@ def withdraw():
             # the fee counts too so we subtract it when checking the limit
             balance_after = account["balance"] - amount - OVERDRAFT_FEE
             if balance_after < -account["overdraft_limit"]:
-                print(f"ERROR: This withdrawal would go past the overdraft limit of PHP {account['overdraft_limit']:,.2f}.")
+                print(f"X ERROR: This withdrawal would go past the overdraft limit of PHP {account['overdraft_limit']:,.2f}.")
                 return
             # warn first then ask
             print(f"Current balance: PHP {account['balance']:,.2f}")
@@ -165,7 +162,7 @@ def withdraw():
     else:  # time deposit that already matured
         # no overdraft, can't go below zero
         if amount > account["balance"]:
-            print(f"ERROR: Insufficient funds. Balance is PHP {account['balance']:,.2f}.")
+            print(f"X ERROR: Insufficient funds. Balance is PHP {account['balance']:,.2f}.")
             return
 
     # confirm twice if big
@@ -178,14 +175,14 @@ def withdraw():
 
     if uses_overdraft:
         account["balance"] = account["balance"] - OVERDRAFT_FEE
-        history.record_transaction((number, "Overdraft Fee", OVERDRAFT_FEE, account["balance"]))
+        history.record_transaction(number, "Overdraft Fee", OVERDRAFT_FEE, account["balance"])
         print(f"{GREEN} ✔ Withdrawal processed with overdraft. {RESET}")
-        print(f"{GREEN}New balance: PHP {account["balance"]:,.2f} (includes PHP {OVERDRAFT_FEE:.2f} overdraft fee){RESET}")
+        print(f"{GREEN}New balance: PHP {account['balance']:,.2f} (includes PHP {OVERDRAFT_FEE:.2f} overdraft fee){RESET}")
     else:
         print(f"{GREEN} ✔ Withdrawal processed. {RESET}")
-        print(f"{GREEN} New balance: PHP {account["balance"]:,.2f} {RESET}")
+        print(f"{GREEN} New balance: PHP {account['balance']:,.2f} {RESET}")
 
-    print(f"Withdrawn today: PHP {withdrawn_today[number]:,.2f} of PHP {daily_limit:,.2f} limit")
+    print(f"Withdrawn today: PHP {get_withdrawn_today(number):,.2f} of PHP {daily_limit:,.2f} limit")
 
 #  module menu
 # main menu calls this: deposit_withdrawal()
