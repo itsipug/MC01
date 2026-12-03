@@ -1,8 +1,10 @@
 import account_management as account
 import records
+import transaction_history
 from ui_helpers import print_divider
 from login_access_control import is_branch_manager
 records.audit_log
+transaction_history.transactions
 
 ACCOUNTS_FILE = "accounts.txt"
 TRANSACTIONS_FILE = "transactions.txt"
@@ -17,6 +19,7 @@ def reports_menu(staff, staff_directory=None):
         return
 
     running = True
+    #TODO:Create menu in helper ui and replace with this
     while running:
         print_divider()
         print("SecureBank - Reports & Data Persistence")
@@ -56,10 +59,14 @@ def save_all_data(staff_directory=None):
                            f"{a['interest_rate']}|{a['min_balance']}|{a['overdraft_limit']}|"
                            f"{a['term_days']}|{a['maturity_date']}\n")
 
-        # transactions (tuple)
+        # transactions (to accomodate transaction_history created)
         with open(TRANSACTIONS_FILE, "w") as file:
-            for entry in records.transaction_log:
-                file.write(f"{entry[0]}|{entry[1]}|{entry[2]}|{entry[3]}|{entry[4]}\n")
+            for entry in transaction_history.transactions:
+                file.write(
+                    f"{entry['date']}|{entry['account_number']}|"
+                    f"{entry['type']}|{entry['amount']}|"
+                    f"{entry['balance_after']}|{entry['description']}\n"
+                )
 
         # audit trail
         with open(AUDIT_FILE, "w") as file:
@@ -123,11 +130,23 @@ def load_accounts_file():
 
 def load_transactions_file(loaded_accounts):
     loaded = []
-    for parts in read_file(TRANSACTIONS_FILE, 5):
-        # linked files: the transaction must belong to an account in accounts.txt
+
+    for parts in read_file(TRANSACTIONS_FILE, 6):
+
         if parts[1] not in loaded_accounts:
-            raise ValueError(f"'{TRANSACTIONS_FILE}' has a transaction for an unknown account ({parts[1]})")
-        loaded.append((parts[0], parts[1], parts[2], float(parts[3]), float(parts[4])))
+            raise ValueError(
+                f"'{TRANSACTIONS_FILE}' has a transaction for an unknown account ({parts[1]})"
+            )
+
+        loaded.append({
+            "date": parts[0],
+            "account_number": parts[1],
+            "type": parts[2],
+            "amount": float(parts[3]),
+            "balance_after": float(parts[4]),
+            "description": parts[5]
+        })
+
     return loaded
 
 
@@ -172,8 +191,8 @@ def load_all_data(staff_directory=None):
     # step 2: all files were ok so now we replace what's in memory
     account.all_accounts.clear()
     account.all_accounts.update(new_accounts)
-    records.transaction_log.clear()
-    records.transaction_log.extend(new_transactions)
+    transaction_history.transactions.clear()
+    transaction_history.transactions.extend(new_transactions)
     records.audit_log.clear()
     records.audit_log.extend(new_audit)
     if staff_directory is not None:
@@ -239,12 +258,14 @@ def interest_and_fee_summary():
         interest = 0.0
         fees = 0.0
         # go through the history and add up this account's interest and fees
-        for entry in records.transaction_log:
-            if entry[1] == number:
-                if entry[2] == "Interest":
-                    interest = interest + entry[3]
-                elif entry[2] == "Overdraft Fee":
-                    fees = fees + entry[3]
+        for entry in transaction_history.transactions:
+            if entry["account_number"] == number:
+
+                if entry["type"] == "Interest":
+                    interest = interest + entry["amount"]
+
+                elif entry["type"] == "Overdraft Fee":
+                    fees = fees + entry["amount"]
         print(f"{number} | Interest: PHP {interest:,.2f} | Overdraft fees: PHP {fees:,.2f}")
         total_interest = total_interest + interest
         total_fees = total_fees + fees
