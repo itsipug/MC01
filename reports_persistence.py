@@ -52,12 +52,16 @@ def save_all_data(staff_directory=None):
                            f"{a['term_days']}|{a['maturity_date']}\n")
 
         # transactions (to accomodate transaction_history created)
+
+        # transactions
         with open(TRANSACTIONS_FILE, "w") as file:
             for entry in transaction_history.transactions:
+                description = entry["description"].replace("|", "/")
+
                 file.write(
                     f"{entry['date']}|{entry['account_number']}|"
                     f"{entry['type']}|{entry['amount']}|"
-                    f"{entry['balance_after']}|{entry['description']}\n"
+                    f"{entry['balance_after']}|{description}\n"
                 )
 
         # audit trail
