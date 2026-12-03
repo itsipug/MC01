@@ -27,7 +27,6 @@ if current_staff is not None:
             case "4":
                 statements_interests()
             case "5":
-                # Reports & Persistence, managers only
                 if requires_manager(current_staff):
                     reports_menu(current_staff)
             case "6":
