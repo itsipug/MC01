@@ -1,7 +1,7 @@
 import account_management as account
 import records
 import transaction_history
-from ui_helpers import print_divider, print_main_menu_reports, print_error, GREEN,RESET
+from ui_helpers import print_divider, print_main_menu_reports, print_error, print_success
 from login_access_control import is_branch_manager
 
 records.audit_log
@@ -77,7 +77,7 @@ def save_all_data(staff_directory=None):
         print_error("ERROR: Could not save the data.")
         return False
 
-    print(f"{GREEN}✔ Data saved.{RESET}")
+    print_success(f"Data saved.")
     return True
 
 def read_file(filename, field_count):
@@ -197,7 +197,7 @@ def load_all_data(staff_directory=None):
         if sequence >= account.next_sequence:
             account.next_sequence = sequence + 1
 
-    print(f"{GREEN}✔ Data loaded: {len(new_accounts)} accounts, {len(new_transactions)} transactions.{RESET}")
+    print_success(f"Data loaded: {len(new_accounts)} accounts, {len(new_transactions)} transactions.")
     return True
 
 

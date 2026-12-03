@@ -4,7 +4,8 @@
 # - manager can freeze then close it
 
 from datetime import date, timedelta   # for the maturity date
-from ui_helpers import print_main_menu_account_management, print_divider, print_error, print_success, is_valid_amount, ask_yes_no, GREEN, RESET
+from ui_helpers import print_main_menu_account_management, print_divider, print_error, print_success, is_valid_amount, \
+    ask_yes_no, print_green
 from login_access_control import is_branch_manager
 from records import record_audit
 # account variables
@@ -90,8 +91,8 @@ def print_new_account(number):
     # shows the summary of a newly made account
     account = all_accounts[number]  # get this account's dictionary
 
-    print(f"{GREEN} ✔ Account created successfully! {RESET}")
-    print(f"{GREEN}Account Number: {number} {RESET}")
+    print_success(f"Account created successfully!")
+    print_green(f"Account Number: {number}")
     if account["acc_type"] == "TimeDeposit":
         print(f"Type: Time Deposit ({account['term_days']}-day term, matures {account['maturity_date']})")
         print(f"Interest Rate: {account['interest_rate']:.2f}% ({account['term_days']}-day tier)")
@@ -257,7 +258,7 @@ def freeze_or_close_account(staff):
 
             record_audit(staff, number, "Freeze")
 
-            print(f"{GREEN} ✔ Account is now FROZEN. {RESET}")
+            print_success(f"Account is now FROZEN.")
         else:
             print("Cancelled. No changes made.")
 
@@ -267,7 +268,7 @@ def freeze_or_close_account(staff):
 
             record_audit(staff, number, "Close")
 
-            print(f"{GREEN} ✔ Account is now CLOSED. {RESET}")
+            print_success(f"Account is now CLOSED.")
         else:
             print("Cancelled. No changes made.")
 

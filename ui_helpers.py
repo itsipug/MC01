@@ -93,5 +93,9 @@ def ask_yes_no(prompt):
 def print_success(message):
     print(f"{GREEN}{BOLD}✔ {message}{RESET}")
 
+def print_green(message):
+    print(f"{GREEN}{BOLD}{message}{RESET}")
+
+
 def print_error(message):
     print(f"{RED}{BOLD}✖ ERROR: {message} {RESET}")
