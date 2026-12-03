@@ -68,5 +68,27 @@ def print_main_menu_reports():
     print("5. Audit Trail (Freeze/Close History)")
     print("6. Return to Main Menu")
 
+def is_valid_amount(text):
+    text = text.strip()
+    if text == "":
+        return False
+    if text.replace(".", "", 1).isdigit() == False:
+        return False
+    if float(text) <= 0:
+        return False
+    return True
+
+def ask_yes_no(prompt):
+    while True:
+        answer = input(prompt).strip().lower()
+        if answer == "y":
+            return True
+        if answer == "n":
+            return False
+        print_error("Please type y or n.")
+
+def print_success(message):
+    print(f"{GREEN}✔ {message}{RESET}")
+
 def print_error(message):
     print(f"{RED}✖ ERROR: {message} {RESET}")

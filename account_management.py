@@ -4,7 +4,7 @@
 # - manager can freeze then close it
 
 from datetime import date, timedelta   # for the maturity date
-from ui_helpers import print_main_menu_account_management, print_divider, print_error, GREEN, RESET
+from ui_helpers import print_main_menu_account_management, print_divider, print_error, print_success, is_valid_amount, ask_yes_no, GREEN, RESET
 from login_access_control import is_branch_manager
 from records import record_audit
 # account variables
@@ -21,32 +21,6 @@ SAVINGS_RATE = 2.5
 SAVINGS_MIN_BALANCE = 500.0
 CHECKING_OVERDRAFT_LIMIT = 5000.0
 TIME_DEPOSIT_MIN = 1000.0
-
-# helper functions
-# small functions that other functions (and module 2) reuse
-def is_valid_amount(text):
-    # checks if the input is a positive number like 500 or 500.75
-    text = text.strip()
-    if text == "":          # user just pressed enter
-        return False
-    # remove one dot then check if only digits are left
-    # this blocks letters, negatives, and stuff like 1.2.3
-    if text.replace(".", "", 1).isdigit() == False:
-        return False
-    # zero isn't a real deposit/withdrawal so reject it too
-    if float(text) <= 0:
-        return False
-    return True
-
-def ask_yes_no(prompt):
-    # keeps asking until y or n, returns True if y
-    while True:
-        answer = input(prompt).strip().lower()
-        if answer == "y":
-            return True
-        if answer == "n":
-            return False
-        print_error("INVALID: Please type y or n")
 
 def make_account_number():
     # makes BR01-00234 then adds 1 to the counter for the next one
@@ -65,6 +39,7 @@ def get_time_deposit_rate(days):
         return 4.75
 
 def find_account():
+# asks for an account number and checks it's in all_accounts
     if len(all_accounts) == 0:
         print("X No accounts exist yet. Create one first.")
         return ""
@@ -76,7 +51,7 @@ def find_account():
     return entered
 
 #  input functions
-# all of these loop until the input is valid so it never crashes
+# all of these loop until the input is valid
 
 def ask_account_type():
     while True:
@@ -91,14 +66,12 @@ def ask_account_type():
         else:
             print_error("INVALID CHOICE. Try Again.")
 
-
 def ask_term():
     while True:
         text = input("Enter deposit term (30/60/90 days): ").strip()
         if text == "30" or text == "60" or text == "90":
             return int(text)
         print_error("Term must be 30, 60, or 90. Try again!")
-
 
 def ask_initial_deposit(minimum):
     # minimum is different per account type
@@ -110,7 +83,6 @@ def ask_initial_deposit(minimum):
             print_error(f"Minimum opening deposit is PHP {minimum:,.2f}. Try again!")
         else:
             return float(text)
-
 
 # 1. create account
 
@@ -180,9 +152,7 @@ def create_account():
 
     print_new_account(number)
 
-
-
-#  2. view account
+# 2. view account
 # only reads the variables, doesn't change anything
 def view_account():
     number = find_account()
@@ -237,10 +207,9 @@ def search_accounts():
 
     found = 0
     print_divider()
-    # go through every account number in the dictionary
+    # goes through every account number in the dictionary
     for number in all_accounts:
         account = all_accounts[number]
-
         # check if this account matches what we searched
         is_match = False
         if choice == "1" and keyword in account["holder_name"].lower():
@@ -266,7 +235,6 @@ def search_accounts():
 
 
 def freeze_or_close_account(staff):
-
     # check the role first, before anything else
     if not is_branch_manager(staff):
         print_error("ACCESS DENIED: Freezing/closing accounts requires Branch Manager privileges.")
@@ -303,7 +271,7 @@ def freeze_or_close_account(staff):
         else:
             print("Cancelled. No changes made.")
 
-#  module menu
+# module menu
 # main menu calls this: accounts(staff/role)
 # staff is the logged in staff info from the login (has the role inside)
 def accounts(staff):
