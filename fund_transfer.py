@@ -368,4 +368,3 @@ def check_daily_limit(limit, already_sent, amount):
                        f"Remaining today: PHP {remaining:,.2f}.")
     return True, ""
 
-
