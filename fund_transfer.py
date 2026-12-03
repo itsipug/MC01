@@ -328,7 +328,6 @@ def apply_external_transfer(account_number, sender, amount, fee):
 
 
 # ---------- checks ----------
-# these take plain values (not acct.something) so they never need to change
 # when the account storage changes. Each returns (ok, error_message)
 
 #Checks if account is active
@@ -367,4 +366,5 @@ def check_daily_limit(limit, already_sent, amount):
         return False, (f"Daily transfer limit of PHP {limit:,.2f} exceeded. "
                        f"Remaining today: PHP {remaining:,.2f}.")
     return True, ""
+
 

@@ -1,7 +1,7 @@
 from ui_helpers import print_main_menu_statements, print_divider, print_error
 import account_management as acct
 import transaction_history as history
-
+from datetime import date
 
 def statements_interests():
    while True:
@@ -14,7 +14,7 @@ def statements_interests():
             case "1":
                 view_statements()
             case "2":
-                print("Run monthly interests posting selected")
+                monthly_interests_post()
             case "3":
                 break
             case _:
@@ -44,14 +44,16 @@ def view_statements():
     account_rows = history.get_account_transactions(account_number)
 
     #Transaction type filter
-    valid_types = ("Deposit", "Withdrawal", "Transfer", "All")
+    valid_types = ("Deposit", "Withdrawal", "Interest" ,"Transfer", "All")
 
 
     while True:
-        chosen_type = input("Filter by type (Deposit/Withdrawal/Transfer/All): ").strip().title()
+        chosen_type = input("Filter by type (Deposit/Withdrawal/Transfer/Interest/All): ").strip().title()
         if chosen_type in valid_types: #Checks if type inputted by user matches with valid types
             break
         print_error("Invalid Type")
+
+    start_date , end_date = ask_date_range() #Asks user if they want a date range for search
 
     #Filter rows
     shown_rows = []
@@ -60,8 +62,9 @@ def view_statements():
 
         transaction_type = transaction["type"]
         #Filters for type of transaction using in for transaction_type if user inputs other close variations of transaction type
-        if chosen_type == "All" or chosen_type in transaction_type:
+        if (chosen_type == "All" or chosen_type in transaction_type) and start_date <= transaction["date"] <= end_date:
             shown_rows.append(transaction)
+
 
 
     #Printing of rows and showing of 10 most recent transactions
@@ -107,10 +110,72 @@ def export_statement(account_number, lines):
         return
     print(f"✔ Statement exported to {file_name}")
 
+#Checks if date inputted by user is correct
+def ask_date(prompt):
+    while True:
+        text = input(prompt).strip()
+        try:
+            parsed = date.fromisoformat(text)
+            return str(parsed)
+        except ValueError:
+            print_error("Invalid date. Use YYYY-MM-DD, like 2026-11-27")
+
+#If user wants to sort by date
+def ask_date_range():
+    filter_range = acct.ask_yes_no("Filter by Date Range? (y/n): ")
+
+    if filter_range == False:
+        start_date = "0000-00-00"
+        end_date = "9999-99-99"
+        return start_date,end_date
+
+
+    while True:
+        start_date = ask_date("Select Start date (YYYY-MM-DD): ")
+        end_date = ask_date("Select End date (YYYY-MM-DD): ")
+
+        if start_date <= end_date:
+            return start_date, end_date
+
+        print_error("Start date must not be after end date")
+
 
 
 
 def monthly_interests_post():
-    while True:
+    eligible_count = 0
+    total_interest = 0.0
 
-        pass
+    for number, account in acct.all_accounts.items():
+        if is_interest_eligible(account["acc_type"],account["status"]) == False:
+            continue
+        interest = calculate_monthly_interest(account["balance"],account["interest_rate"])
+        account["balance"] = round(interest + account["balance"],2)
+        history.record_transaction(number,"Interest", interest, account["balance"], "Monthly Interest")
+
+        eligible_count = eligible_count + 1
+        total_interest = total_interest + interest
+
+    if eligible_count == 0:
+        print("No eligible accounts for interest posting.")
+        return
+
+    print(f"✔ Interest posted to {eligible_count} eligible Savings/Time Deposit accounts.")
+    print(f"Total interest posted this cycle: PHP {total_interest:,.2f}")
+
+
+
+#Check if account isn't checking nor frozen/closed
+def is_interest_eligible(acc_type, status):
+    if acc_type == "Savings" or acc_type == "TimeDeposit":
+        if status == "Active":
+            return True
+    return False
+
+#Calculates monthly interests using the formula for calculating interest: balance*rate_percent/100/12
+def calculate_monthly_interest (balance,rate_percent):
+    monthly_interest = round(balance * rate_percent/100/12 ,2)
+
+    return monthly_interest
+
+

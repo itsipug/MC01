@@ -1,29 +1,34 @@
 from ui_helpers import print_divider,print_main_menu_deposit_withdrawal
 import account_management as acct
 from account_management import all_accounts
-from datetime import date
-import transaction_history as history
+from datetime import date                    # to compare today with the maturity date
+import transaction_history as history     #To save deposit/withdrawals
 
+# SecureBank - Module 2: Deposit & Withdrawal (Milestone 1)
 # - deposit money
 # - withdraw money with the rules for each account type
+
 from ui_helpers import print_divider
 
 OVERDRAFT_FEE = 50.0
-LARGE_TRANSACTION = 20000.0    # need to confirm twice
+LARGE_TRANSACTION = 20000.0    # above this we need to confirm twice
 
 # daily withdrawal limits per account type
+# (brief doesn't give numbers so these are ours)
 SAVINGS_DAILY_LIMIT = 50000.0
 CHECKING_DAILY_LIMIT = 100000.0
 TIME_DEPOSIT_DAILY_LIMIT = 200000.0
 
-withdrawn_today = 0.0
-tracked_account = ""
+# running total for the session
+withdrawn_today = 0.0          # how much was withdrawn so far
+tracked_account = ""           # which account the total is for
 selected_account = None
+
 
 #  helper functions
 def get_daily_limit():
     global selected_account
-    # gives the limit depending on the account
+    # gives the limit based on the account type
     if selected_account["acc_type"] == "Savings":
         return SAVINGS_DAILY_LIMIT
     elif selected_account["acc_type"] == "Checking":
@@ -62,6 +67,8 @@ def select_account():
         print("X ERROR: This account is CLOSED. No transactions allowed.")
         return False
 
+    # if it's a different account than before (new one was made)
+    # reset the daily total back to 0
     if tracked_account != entered:
         tracked_account = entered
         withdrawn_today = 0.0
@@ -73,6 +80,7 @@ def select_account():
 
 def ask_amount(word):
     # word is just for the prompt ("deposit" or "withdrawal")
+    # is_valid_amount is from module 1 so we don't write it again
     while True:
         text = input(f"Enter {word} amount: ").strip()
         if acct.is_valid_amount(text):
@@ -82,6 +90,7 @@ def ask_amount(word):
 
 def double_confirm(word, amount):
     # over 20,000 = confirm twice
+    # returns True if ok to continue, False if cancelled
     if amount <= LARGE_TRANSACTION:
         return True        # small amount, skip
 
@@ -128,6 +137,8 @@ def withdraw():
     if select_account() == False:
         return
 
+    # time deposit lock
+    # dates are "YYYY-MM-DD" text so comparing them as text works
     # we check this before asking the amount since it's blocked no matter what
     if selected_account["acc_type"] == "TimeDeposit":
         today = str(date.today())
